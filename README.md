@@ -106,17 +106,24 @@ Both formats are automatically detected.
 **System:**
 - Go 1.21+ (for downloader)
 - Python 3.9+ (for uploader)
-- `m4b-tool` (for automatic audio splitting - optional but recommended)
+- **m4b-tool** - Audio splitting (optional but recommended)
+- **Calibre (ebook-convert)** - EPUB chapter splitting (required)
 
-**Installing m4b-tool:**
+**Installing required tools:**
 ```bash
 # macOS (Homebrew)
-brew install m4b-tool
+brew install m4b-tool calibre
+
+# Ubuntu/Debian
+sudo apt-get install calibre
+# For m4b-tool, see: https://github.com/sandreas/m4b-tool
 
 # NixOS/Nix
-nix-env -iA nixpkgs.m4b-tool
+nix-env -iA nixpkgs.m4b-tool nixpkgs.calibre
 
-# Or see: https://github.com/sandreas/m4b-tool
+# Verify installation
+m4b-tool --version
+ebook-convert --version
 ```
 
 **Directory must contain:**
@@ -125,7 +132,9 @@ nix-env -iA nixpkgs.m4b-tool
 - ✅ Multiple `*.mp3` files (required) - Chapter audio (one per chapter)
 - ✅ `cover.jpg` or `cover.png` (optional) - Will extract from EPUB if missing
 
-**Note:** The Go downloader automatically splits unsplit audiobooks (single MP3 + CUE) if `m4b-tool` is installed.
+**Note:** The Go downloader automatically:
+- Splits unsplit audiobooks (single MP3 + CUE) using m4b-tool
+- Splits single-file EPUBs into proper chapters using ebook-convert
 
 ## Command Reference
 
@@ -187,6 +196,16 @@ go run ./cmd/download_book -book https://english-e-reader.net/book/the-goldbug-e
 
 ## Troubleshooting
 
+**"ebook-convert: command not found"**
+- Install Calibre: `brew install calibre` (macOS) or `sudo apt-get install calibre` (Ubuntu)
+- Verify: `which ebook-convert`
+- The Go downloader requires ebook-convert to split EPUB chapters
+
+**"m4b-tool: command not found"**
+- Install m4b-tool: `brew install m4b-tool` (macOS)
+- Verify: `m4b-tool --version`
+- Required for automatic audio splitting
+
 **"metadata.json not found"**
 - Ensure your directory contains `metadata.json`
 - Use the Go downloader to automatically generate it
@@ -199,23 +218,27 @@ go run ./cmd/download_book -book https://english-e-reader.net/book/the-goldbug-e
 
 **"Chapter count must match MP3 count"**
 - The EPUB must have the same number of chapters as MP3 files
-- Check your EPUB structure and MP3 file count
+- The Go downloader automatically processes EPUBs to match chapter structure
+- If you see this error, try re-downloading with the Go downloader
 
 **"WARNING: Detected CUE file with large MP3"**
 - The Python uploader detected an unsplit audiobook
 - Re-download using the Go downloader with `m4b-tool` installed
 - Or use the manual `m4b-tool split` command shown in the error message
 
-**"m4b-tool split failed"** (Go downloader)
-- Ensure `m4b-tool` is installed and in your PATH
-- Check installation: `m4b-tool --version`
+**"EPUB processing failed"** (Go downloader)
+- Ensure `ebook-convert` (Calibre) is installed and in your PATH
+- Check installation: `ebook-convert --version`
 - See installation instructions in Requirements section
 
 ## Go Downloader Details
 
 - **Build/run:** `go run ./cmd/download_book -book <slug> -out ./downloads`
 - **Flags:** `-book` (or `-b`) accepts a slug, `/book/<slug>`, or full english-e-reader URL; `-out` sets the destination root; `-skip-unzip` skips extracting the mp3 zip
-- **Audio splitting:** Automatically detects and splits unsplit audiobooks (single MP3 > 70MB + CUE file) using `m4b-tool` if installed
+- **Audio splitting:** Automatically detects and splits unsplit audiobooks (single MP3 > 70MB + CUE file) using `m4b-tool`
+- **EPUB processing:** Automatically splits single-file EPUBs into proper chapters using `ebook-convert` (Calibre)
+  - Detects chapter markers like "CHAPTER ONE", "第一章", "Chapter 1", etc.
+  - Creates properly structured EPUB with one file per chapter
 - **Extensibility:** Downloaders are provider-based (see `internal/downloader`). Add a new provider implementing the `Provider` interface and register it in `cmd/download_book/main.go` to support more sites
 
 ## Credits

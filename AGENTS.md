@@ -295,6 +295,44 @@ The Go downloader automatically detects and splits unsplit audiobooks during dow
 - Install: `brew install m4b-tool` (macOS) or via Nix (NixOS)
 - Version: Tested with m4b-tool v0.5.2+
 
+### EPUB Processing Pipeline
+
+The Go downloader automatically splits single-file EPUBs into chaptered structure for better lesson organization.
+
+**How it works:**
+1. **Detection**: After downloading EPUB, `EpubProcessor` finds the EPUB file
+2. **Conversion Flow**:
+   - EPUB → TXT (extracts plain text using `ebook-convert`)
+   - TXT → EPUB (rebuilds with auto-detected chapters)
+3. **Chapter Detection**: `ebook-convert` auto-recognizes common chapter markers:
+   - English: "CHAPTER ONE", "CHAPTER TWO", "Chapter 1", "Chapter 2"
+   - Chinese: "第一章", "第二章"
+   - Other common formats and patterns
+4. **Output**: Split EPUB with documents like `index_split_001.html`, `002.html`, etc.
+5. **Replacement**: Original EPUB replaced with split version
+
+**Key files:**
+- `internal/downloader/epub_processor.go` - EPUB processing logic
+- `internal/downloader/epub_processor_test.go` - Comprehensive test suite
+- `internal/downloader/englishereader.go:121-145` - Integration point
+
+**Error handling:**
+- **Strict mode**: Download fails if `ebook-convert` not installed
+- **Helpful errors**: Provides installation instructions for Calibre
+- **Logging**: Clear progress messages during conversion
+- **Cleanup**: Temporary files cleaned up with defer
+
+**Python uploader enhancement:**
+- Content-length filtering (`MIN_CHAPTER_SIZE = 200` characters)
+- Automatically skips small metadata pages (titlepage, tiny intro sections)
+- Strict chapter/MP3 count matching enforced
+- Example: Filters out `split_000.html` with only 15 chars, keeps chapters with 200+ chars
+
+**Requirements:**
+- `ebook-convert` (from Calibre package) must be installed
+- Install: `brew install calibre` (macOS), `sudo apt-get install calibre` (Ubuntu), via Nix (NixOS)
+- Version: Tested with Calibre 5.0+
+
 ## Common Pitfalls
 
 1. **Missing .env file**: Scripts require `.env` with API credentials

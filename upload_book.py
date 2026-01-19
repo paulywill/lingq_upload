@@ -350,11 +350,23 @@ def upload_lessons(collectionID, book, listofmp3s, cover):
         listofmp3s: List of MP3 file paths
         cover: List with cover path (or empty list)
     """
-    # First, try to find chapters with "split" in the name (pre-split EPUBs)
+    MIN_CHAPTER_SIZE = 200  # Minimum chapter text length (filters out metadata pages)
+    
+    # First, try to find chapters with "split" in the name (from ebook-convert processing)
     list_book_charpter = []
     for c in book.get_items_of_type(ebooklib.ITEM_DOCUMENT):
-        if "split" in c.get_name():
-            list_book_charpter.append(c)
+        name_lower = c.get_name().lower()
+        if "split" in name_lower:
+            # Extract plain text to check content length
+            content = c.get_content()
+            soup = BeautifulSoup(content, 'html.parser')
+            text = soup.get_text().strip()
+            
+            if len(text) >= MIN_CHAPTER_SIZE:
+                list_book_charpter.append(c)
+                logger.debug(f"Included chapter: {c.get_name()} ({len(text)} chars)")
+            else:
+                logger.debug(f"Skipped small document: {c.get_name()} ({len(text)} chars)")
 
     # If no split chapters found, use all content documents (single-file EPUBs)
     # Exclude common non-content pages

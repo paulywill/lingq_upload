@@ -131,6 +131,17 @@ func (p *EnglishEReaderProvider) Download(ctx context.Context, input string, out
 		log.Printf("Audio split successfully into: %s", processResult.SplitFilesDir)
 	}
 
+	// Process EPUB: split chapters for better structure
+	epubProcessor := NewEpubProcessor()
+	epubResult, err := epubProcessor.Process(ctx, outputDir)
+	if err != nil {
+		return nil, fmt.Errorf("EPUB processing failed: %w", err)
+	}
+
+	if epubResult.Processed {
+		log.Printf("EPUB processed successfully: %s", filepath.Base(epubResult.ProcessedFile))
+	}
+
 	return &Result{
 		Provider:     p.Name(),
 		OutputDir:    outputDir,
