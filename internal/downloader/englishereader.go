@@ -34,7 +34,7 @@ type EnglishEReaderProvider struct {
 func NewEnglishEReaderProvider(opts EnglishEReaderOptions) *EnglishEReaderProvider {
 	client := opts.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: 30 * time.Second}
+		client = &http.Client{Timeout: 5 * time.Minute}
 	}
 	return &EnglishEReaderProvider{
 		opts:   opts,

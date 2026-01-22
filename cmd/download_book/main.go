@@ -5,8 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"lingq_upload/internal/downloader"
 )
@@ -16,12 +18,14 @@ func main() {
 		bookInput  string
 		outputRoot string
 		skipUnzip  bool
+		timeout    time.Duration
 	)
 
 	flag.StringVar(&bookInput, "book", "", "Book slug or full URL (e.g. /book/body-on-the-rocks-denise-kirby)")
 	flag.StringVar(&bookInput, "b", "", "Book slug or full URL (shorthand)")
 	flag.StringVar(&outputRoot, "out", ".", "Directory where the downloaded book will be stored")
 	flag.BoolVar(&skipUnzip, "skip-unzip", false, "Skip extracting the mp3 zip archive")
+	flag.DurationVar(&timeout, "timeout", 5*time.Minute, "HTTP timeout for downloads (e.g. 2m, 30s)")
 	flag.Parse()
 
 	if bookInput == "" {
@@ -33,6 +37,9 @@ func main() {
 	manager := downloader.NewManager(outputRoot)
 	manager.RegisterProvider(downloader.NewEnglishEReaderProvider(downloader.EnglishEReaderOptions{
 		SkipUnzip: skipUnzip,
+		HTTPClient: &http.Client{
+			Timeout: timeout,
+		},
 	}))
 
 	ctx := context.Background()
