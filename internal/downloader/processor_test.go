@@ -40,9 +40,9 @@ func TestFindFilesByExt(t *testing.T) {
 	// Create test files
 	testFiles := []string{
 		"book.mp3",
-		"Book.MP3", // Test case insensitivity
+		"OtherBook.MP3", // Test case insensitivity
 		"chapter.cue",
-		"CHAPTER.CUE", // Test case insensitivity
+		"OTHER.CUE", // Test case insensitivity
 		"readme.txt",
 		"cover.jpg",
 	}
@@ -86,7 +86,7 @@ func TestFindFilesByExt(t *testing.T) {
 			name:     "case insensitive matching",
 			ext:      ".MP3",
 			wantLen:  2,
-			wantName: "Book.MP3",
+			wantName: "OtherBook.MP3",
 		},
 	}
 
