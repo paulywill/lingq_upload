@@ -7,6 +7,44 @@ It consists of two main components:
 1. **Go downloader** - Downloads books from sites like english-e-reader.net
 2. **Python uploader** - Uploads books (EPUB + MP3s) to LingQ
 
+## Local analytics storage
+
+Initialize or upgrade the local database from the repository root with Go 1.21+
+and the `sqlite3` CLI (3.38+ with JSON support) on PATH.
+
+```bash
+go run ./cmd/analytics
+sqlite3 .lingq/analytics.sqlite 'PRAGMA user_version; PRAGMA integrity_check;'
+go test ./internal/storage
+```
+
+Use `-db /path/to/analytics.sqlite` to choose another local file. The default
+`.lingq/` directory is ignored by Git. New directories and database files use
+owner-only permissions on Unix. Keep database copies and exports private.
+Initialization is offline and requires no API key.
+
+### Data and migration conventions
+
+- Call `storage.Open(ctx, path)` and `Store.Import(ctx, batch)` from Go.
+  The caller verifies ownership and supplies the account and remote IDs.
+  The store passes SQL and JSON to the SQLite CLI over stdin, with foreign
+  keys enabled. It saves only the fields in the schema.
+- Give each observation a unique run ID per account. An identical retry is a
+  no-op. A changed payload with the same ID fails. Use a new ID for a fresh
+  attempt. Only `complete` batches write observations and transactions.
+  A `partial` or `failed` batch records just the run. Invalid imports roll back.
+- Include the parent course of each lesson in the same batch. Observations
+  retain course and lesson visibility independently. Views are cumulative,
+  with NULL for unknown counts. Observation times use UTC and reporting days
+  use Singapore time (UTC+8). Remote dates and first observation times are
+  separate. Neither establishes the original upload or approval time.
+- Supply signed integer hundredths of a point, so 12.34 points is 1234.
+  A repeated transaction ID with changed values fails reconciliation.
+- Analytics and discovery share one migration sequence in
+  `internal/storage/migrations/`. Append the next `NNN_name.sql` file and
+  keep released migrations unchanged. The runner owns the transaction and
+  `PRAGMA user_version`. Test upgrades with existing data.
+
 ## Quick Start
 
 ### 1. Setup Environment

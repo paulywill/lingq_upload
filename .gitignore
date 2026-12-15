@@ -17,3 +17,9 @@ luke/
 */*.m3u
 downloads/*
 coverage.*
+
+# Local analytics data, journals and backups
+/.lingq/
+*.sqlite*
+*.db
+*.db-*
